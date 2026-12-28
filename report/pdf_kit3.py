@@ -144,7 +144,8 @@ def caption(text: str) -> Paragraph:
 def table(header: Sequence[str], rows: Sequence[Sequence[str]],
           widths: Sequence[float], *, align: Sequence[str] | None = None,
           font_size: float | None = None, zebra: bool = True,
-          width_frac: float = 1.0) -> Table:
+          width_frac: float = 1.0, pad_v: float = 2.3,
+          pad_h: float = 3.4) -> Table:
     """网格表：全框线 + 表头浅底；width_frac<1 时收窄居中。"""
     align = align or ["LEFT"] * len(header)
     amap = {"LEFT": TA_LEFT, "CENTER": TA_CENTER, "RIGHT": TA_RIGHT}
@@ -175,10 +176,10 @@ def table(header: Sequence[str], rows: Sequence[Sequence[str]],
         ("BACKGROUND", (0, 0), (-1, 0), HEAD_BG),
         ("LINEBELOW", (0, 0), (-1, 0), 0.7, GRID_C),
         ("GRID", (0, 0), (-1, -1), 0.45, GRID_C),
-        ("TOPPADDING", (0, 0), (-1, -1), 2.3),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.3),
-        ("LEFTPADDING", (0, 0), (-1, -1), 3.4),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 3.4),
+        ("TOPPADDING", (0, 0), (-1, -1), pad_v),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), pad_v),
+        ("LEFTPADDING", (0, 0), (-1, -1), pad_h),
+        ("RIGHTPADDING", (0, 0), (-1, -1), pad_h),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
     ]
     if zebra:
@@ -189,27 +190,29 @@ def table(header: Sequence[str], rows: Sequence[Sequence[str]],
     return t
 
 
-def info_table(rows: Sequence[Sequence[str]], label_w: float = 3.9 * cm) -> Table:
+def info_table(rows: Sequence[Sequence[str]], label_w: float = 3.9 * cm,
+               font_size: float = 8.5, pad_v: float = 3.0,
+               pad_h: float = 4.0) -> Table:
     """首页信息表：两列网格，左列浅底。"""
     data = []
     for k, v in rows:
-        data.append([Paragraph(k, ParagraphStyle("k", parent=S["cellh"], fontSize=8.5)),
-                     Paragraph(v, ParagraphStyle("v", parent=S["cell"], fontSize=8.5,
-                                                 leading=11.6))])
+        data.append([Paragraph(k, ParagraphStyle("k", parent=S["cellh"], fontSize=font_size)),
+                     Paragraph(v, ParagraphStyle("v", parent=S["cell"], fontSize=font_size,
+                                                 leading=font_size * 1.36))])
     t = Table(data, colWidths=[label_w, CONTENT_W - label_w], hAlign="LEFT")
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (0, -1), LABEL_BG),
         ("GRID", (0, 0), (-1, -1), 0.45, GRID_C),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 3),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-        ("LEFTPADDING", (0, 0), (-1, -1), 4),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), pad_v),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), pad_v),
+        ("LEFTPADDING", (0, 0), (-1, -1), pad_h),
+        ("RIGHTPADDING", (0, 0), (-1, -1), pad_h),
     ]))
     return t
 
 
-def codebox(lines: Sequence[str]) -> Table:
+def codebox(lines: Sequence[str], pad_v: float = 6) -> Table:
     """浅底代码框（复现命令），保留多空格对齐。"""
     inner = [XPreformatted(line, S["code"]) for line in lines]
     t = Table([[inner]], colWidths=[CONTENT_W], hAlign="LEFT")
@@ -218,8 +221,8 @@ def codebox(lines: Sequence[str]) -> Table:
         ("BOX", (0, 0), (-1, -1), 0.45, GRID_C),
         ("LEFTPADDING", (0, 0), (-1, -1), 8),
         ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-        ("TOPPADDING", (0, 0), (-1, -1), 6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), pad_v),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), pad_v),
     ]))
     return t
 
@@ -227,12 +230,14 @@ def codebox(lines: Sequence[str]) -> Table:
 class ReportDoc(BaseDocTemplate):
     """A4 文档：无页眉，页脚居中「名称 · 阶段 · 第 N 页」。"""
 
-    def __init__(self, filename: str, title: str, footer: str):
+    def __init__(self, filename: str, title: str, footer: str,
+                 footer_size: float = 8.0):
         super().__init__(filename, pagesize=A4,
                          leftMargin=MARGIN_X, rightMargin=MARGIN_X,
                          topMargin=MARGIN_TOP, bottomMargin=MARGIN_BOTTOM,
                          title=title, author="第四组 · ComplaintTriage")
         self.footer = footer
+        self.footer_size = footer_size
         frame = Frame(MARGIN_X, MARGIN_BOTTOM, CONTENT_W,
                       PAGE_H - MARGIN_TOP - MARGIN_BOTTOM, id="body",
                       leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
@@ -244,7 +249,7 @@ class ReportDoc(BaseDocTemplate):
         canv.setStrokeColor(colors.HexColor("#d9d8e2"))
         canv.setLineWidth(0.4)
         canv.line(MARGIN_X, MARGIN_BOTTOM - 11, PAGE_W - MARGIN_X, MARGIN_BOTTOM - 11)
-        canv.setFont(SONG, 8)
+        canv.setFont(SONG, self.footer_size)
         canv.setFillColor(colors.HexColor("#6b6b73"))
         canv.drawCentredString(PAGE_W / 2, MARGIN_BOTTOM - 21,
                                f"{self.footer}　·　第 {doc.page} 页")

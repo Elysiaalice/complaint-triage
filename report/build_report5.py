@@ -35,6 +35,74 @@ DRAFT = os.environ.get("DRAFT_LABEL", "版本 1.0")
 
 ZH = config.PRODUCT_LABELS_ZH
 
+BODY_PT = 7.5     # 六号 = 7.5 pt
+LEAD_PT = 9.75    # 单倍行距（宋体单倍行距约为字号的 1.3 倍）
+TABLE_SCALE = 0.88  # 表体字号相对原设计的收缩系数
+PAGES_NOTE = "共 6 页（正文与参考文献 5 页 + 附录 1 页）"
+MAX_PAGES = 6     # 全文（含参考文献与附录）不超过六面
+
+
+def _measure_pdf(path: Path) -> tuple[int, int | None]:
+    """返回（总页数, 附录 A 起始页）；缺 pypdf 时返回 (0, None)。"""
+    try:
+        from pypdf import PdfReader
+    except Exception:
+        return 0, None
+    reader = PdfReader(str(path))
+    n = len(reader.pages)
+    ap = None
+    for i, pg in enumerate(reader.pages, 1):
+        text = pg.extract_text() or ""
+        if "附录 A" in text or "附录A" in text:
+            ap = i
+            break
+    return n, ap
+
+
+def _pages_note(n: int, ap: int | None) -> str:
+    if not n:
+        return PAGES_NOTE
+    if ap and ap > 1:
+        return f"共 {n} 页（正文与参考文献 {ap - 1} 页 + 附录 {n - ap + 1} 页）"
+    return f"共 {n} 页"
+
+
+def _compact_styles() -> None:
+    """六号字、单倍行距：就地覆盖 pdf_kit3 的样式表（样式名保持不变）。"""
+    from reportlab.lib.styles import ParagraphStyle
+    import pdf_kit3 as K
+    over = {
+        "title": dict(fontSize=15.5, leading=19.5, spaceBefore=0, spaceAfter=3),
+        "subtitle": dict(fontSize=8.6, leading=11.2, spaceAfter=6),
+        "h1": dict(fontSize=9.8, leading=12.6, spaceBefore=8.5, spaceAfter=0.8),
+        "h2": dict(fontSize=8.8, leading=11.4, spaceBefore=5.5, spaceAfter=1.5),
+        "body": dict(fontSize=BODY_PT, leading=LEAD_PT, spaceAfter=1.8, firstLineIndent=15.0),
+        "body0": dict(fontSize=BODY_PT, leading=LEAD_PT, spaceAfter=1.8),
+        "bullet": dict(fontSize=BODY_PT, leading=LEAD_PT, leftIndent=11, bulletIndent=2, spaceAfter=1.2),
+        "lead": dict(fontSize=BODY_PT, leading=LEAD_PT, spaceAfter=2.4, firstLineIndent=15.0),
+        "caption": dict(fontSize=6.4, leading=8.2, spaceBefore=1.5, spaceAfter=4.0),
+        "cell": dict(fontSize=6.6, leading=8.2),
+        "cellh": dict(fontSize=6.7, leading=8.2),
+        "small": dict(fontSize=6.9, leading=9.0, spaceAfter=1.8),
+        "quote": dict(fontSize=6.9, leading=8.8, leftIndent=9, rightIndent=3,
+                      spaceBefore=0.8, spaceAfter=1.2),
+        "code": dict(fontSize=6.9, leading=9.2),
+        "ref": dict(fontSize=6.7, leading=8.6, leftIndent=14, spaceAfter=0.9),
+        "meta": dict(fontSize=7.2, leading=9.6),
+    }
+    for k, kw in over.items():
+        K.S[k] = ParagraphStyle(k, parent=K.S[k], **kw)
+
+
+def ctable(header, rows, widths, **kw):
+    """紧凑表格：表体字号按 TABLE_SCALE 收缩，内边距同步收紧。"""
+    fs = kw.pop("font_size", None)
+    if fs is not None:
+        kw["font_size"] = round(fs * TABLE_SCALE, 2)
+    kw.setdefault("pad_v", 1.15)
+    kw.setdefault("pad_h", 2.3)
+    return table(header, rows, widths, **kw)
+
 
 def pct(x: float, nd: int = 1) -> str:
     return f"{x:.{nd}f}%"
@@ -65,7 +133,9 @@ def model_row(cmp_, task: str, model: str) -> dict:
     return r.get("mean", r)
 
 
-def main() -> int:
+def main(_pass: int = 0) -> int:
+    global PAGES_NOTE
+    _compact_styles()
     D = load()
     s5, e, eda, cmp_, mf = D["s5"], D["e"], D["eda"], D["cmp"], D["mf"]
     dev, test, sel = s5["dev"], s5["test"], s5["selected"]
@@ -92,11 +162,11 @@ def main() -> int:
         ("作者 / 学号", "褚庭乐（85263105）"),
         ("日期 / 阶段", "2026 年 12 月 28 日　Phase 5 / 5"),
         ("仓库 / 标签", f"{REPO}<br/>提交标签（tag）：phase-5-submission"),
-        ("报告页数", "共 8 页：正文 7 页 + 附录 1 页（参考文献与附录不计入 6–8 页）"),
+        ("版式 / 页数", "正文六号（7.5 pt）、单倍行距；" + PAGES_NOTE),
         ("基线工件", f"{mf['version']}（20,000 维 TF-IDF + 线性 SVM，2.27 MB）"),
         ("计算环境", "Windows 11 · Python 3.13 · scikit-learn 1.10.0（工件由 1.9.1 生成）"
                      "<br/>numpy 2.5.5 · scipy 1.18.1 · 8 核 CPU，无 GPU"),
-    ]))
+    ], label_w=104, font_size=7.2, pad_v=2.0, pad_h=3.2))
 
     # ==================== 1 执行摘要 ====================
     A(P("1　执行摘要", "h1"))
@@ -139,7 +209,7 @@ def main() -> int:
         f"按固定种子 20261015、抽样率 p=0.010486 对有叙述的行抽样，得到 {eda['n_total']:,} 条建模样本，"
         f"覆盖 {eda['date_range'][0]} 至 {eda['date_range'][1]}；按接收日期切成三段（表 1），使部署时点之前的"
         f"数据只用于拟合、之后的数据用于选择与最终评估。", "body"))
-    A(table(
+    A(ctable(
         ["划分", "时间窗口", "条数", "用途与约束"],
         [["train", "2015-03-01 ~ 2021-12-31", f"{eda['n_train']:,}",
           "拟合词表、IDF、模型参数与检索索引"],
@@ -170,7 +240,7 @@ def main() -> int:
         "问题任务的宏 F1 上限仅 0.538，比产品任务低 9.1 个百分点，因此后续不再把它作为独立目标。消融还给出三个反直觉事实："
         "bigram 关掉只掉 0.12 个百分点；min_df 因被 max_features 截断到同一批高频词而完全无效；训练量在 6,786 条达到"
         "峰值后继续加到 9,048 条反而下降 0.7 个百分点——时间切分下“更多旧数据”同时带来了漂移。", "body"))
-    A(table(
+    A(ctable(
         ["方法（test）", "产品宏 F1", "产品准确率", "问题宏 F1", "角色"],
         [["B2 类重心（TF-IDF 均值 + 余弦）", f"{model_row(cmp_, 'product', 'centroid')['macro_f1']:.3f}",
           f2p(model_row(cmp_, 'product', 'centroid')['accuracy']),
@@ -209,7 +279,7 @@ def main() -> int:
         "随仓库提交，109 项测试覆盖数据模式、清洗、TF-IDF、基线、模型、服务、API 与检索扩展。这些工程约束是"
         "后文判断扩展能否上线的依据：任何扩展都必须先证明不破坏安全出口与可复算性，再讨论平均指标。", "body"))
     A(KeepTogether([
-        Spacer(1, 7),
+        Spacer(1, 3),
         charts.stage5_arch_diagram(),
         caption("图 1　阶段五系统图。实线为在线链路，虚线框为离线用 train 构建的近邻索引；"
                 "检索证据层是默认关闭的可选开关，只改写去向，不改标签。")]))
@@ -250,7 +320,7 @@ def main() -> int:
                      f"{r['cost_per_1000']:.1f}", pct(r["auto_share"]),
                      pct(r["misroute_rate"], 2), pct(r["auto_precision"], 2),
                      str(r["demote"]), str(r["promote"])])
-    A(table(
+    A(ctable(
         ["k", "γ", "ρ", "代价/千条", "自动率", "误派率", "自动精确率", "降级", "回升"],
         rows, [1.0, 1.2, 1.2, 2.0, 1.8, 1.8, 2.1, 1.9, 1.9],
         align=["CENTER"] * 3 + ["RIGHT"] * 3 + ["RIGHT", "RIGHT", "RIGHT"],
@@ -271,7 +341,7 @@ def main() -> int:
         rows.append([name, f"{s_['cost_per_1000']:.1f}", pct(s_["auto_share"]),
                      pct(s_["misroute_rate"], 2), pct(s_["auto_precision"], 2),
                      pct(s_["review_suggestion_hit"], 2), f"{s_['auto_subset_macro_f1']:.3f}"])
-    A(table(
+    A(ctable(
         ["方法（test n=24,013）", "代价/千条", "自动率", "误派率", "自动精确率", "复核命中", "自动宏 F1"],
         rows, [4.1, 1.9, 1.8, 1.8, 2.1, 1.8, 1.9],
         align=["LEFT", "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT"], font_size=7.3))
@@ -314,7 +384,7 @@ def main() -> int:
     base_vals = [v["base_cost"] for _, v in prod_items]
     ext_vals = [v["ext_cost"] for _, v in prod_items]
     A(KeepTogether([
-        Spacer(1, 8),
+        Spacer(1, 3),
         charts.hbar_abs(labels_zh, [("阶段四基线", base_vals, charts.BLUE),
                                     ("阶段五扩展", ext_vals, charts.ORANGE)],
                         xmax=3500.0),
@@ -342,7 +412,7 @@ def main() -> int:
         v = sg["length"][k]
         rows.append(["长度", f"{k} 字符", f"{v['n']:,}", f"{v['base_cost']:.1f}", f"{v['ext_cost']:.1f}",
                      pct(v["base_mis"], 2), pct(v["ext_mis"], 2)])
-    A(table(["维度", "分组", "n", "基线代价", "扩展代价", "基线误派", "扩展误派"], rows,
+    A(ctable(["维度", "分组", "n", "基线代价", "扩展代价", "基线误派", "扩展误派"], rows,
             [1.2, 2.4, 1.5, 1.8, 1.8, 1.8, 1.8],
             align=["LEFT", "LEFT", "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT"], font_size=7.1))
     A(caption("表 5　test 上按年份与叙述长度的子组结果（代价/千条）。年份为接收年；200–599 与 600–1499 两段扩展后代价均上升。"))
@@ -366,7 +436,7 @@ def main() -> int:
         rows.append([rob_names[k], f"{v['baseline']['cost_per_1000']:.1f}", f"{v['extension']['cost_per_1000']:.1f}",
                      pct(v["baseline"]["auto_share"]), pct(v["extension"]["auto_share"]),
                      pct(v["baseline"]["misroute_rate"], 2), pct(v["extension"]["misroute_rate"], 2)])
-    A(table(["扰动", "基线代价", "扩展代价", "基线自动", "扩展自动", "基线误派", "扩展误派"], rows,
+    A(ctable(["扰动", "基线代价", "扩展代价", "基线自动", "扩展自动", "基线误派", "扩展误派"], rows,
             [3.4, 1.9, 1.9, 1.9, 1.9, 1.9, 1.9],
             align=["LEFT", "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT", "RIGHT"], font_size=7.1))
     A(caption("表 6　输入扰动下的鲁棒性（与阶段四相同的分层子集 n=946，每类 100 条）。"
@@ -442,7 +512,7 @@ def main() -> int:
         f"单条在线点积 p50 {test['retrieval']['single_query_ms_p50']:.2f} ms / p95 {test['retrieval']['single_query_ms_p95']:.2f} ms；"
         f"若同步串接单条检索，端到端 p50 约增至 3.6 ms，单线程吞吐降到约 280 条/秒，低于阶段四 NFR2 的 500 条/秒，"
         f"只有批量/缓存路径才维持吞吐。这是除公平性之外的第二个不默认启用理由。", "body"))
-    A(table(
+    A(ctable(
         ["监控信号", "采集方式", "告警 / 处置（建议）"],
         [["输入类别先验 TVD", "周度日志的自动标签分布 vs train 先验", "TVD>0.15 或自动率单周跳变 >5pp：暂停扩量、重估门限"],
          ["各产品子组误派率", "复核队列抽样 + 改判记录（每类每周 ≥30 条）", "任一子组误派率 > 基线的 1.5 倍：关闭该类的自动派单"],
@@ -467,7 +537,7 @@ def main() -> int:
         "假设下的折算，不是实测。第三，置信度仍未校准，检索索引没有版本化快照，单条在线延迟未做成服务级缓存。"
         "第四，样本只来自 1.05% 的固定抽样、只覆盖英文；产品类别作为公平性代理也很粗糙，缺少受保护属性与真实投诉人"
         "结果（是否得到救济）的关联。", "body"))
-    A(table(
+    A(ctable(
         ["优先级", "提交前 / 后续任务", "依赖", "可验证的完成标准"],
         [["P0", "保持阶段四基线为默认；检索扩展只以默认关闭的可选模块保留", "无",
           "默认 API 结果与阶段四逐条一致（已有测试）"],
@@ -525,7 +595,7 @@ def main() -> int:
     A(P("附录 A　对前序阶段反馈与自查的回应", "h1"))
     A(P(
         "阶段五未收到书面评审，按阶段四遗留的自查项逐条回应：", "body"))
-    A(table(
+    A(ctable(
         ["前序遗留问题 / 反馈", "本阶段采取的行动", "证据与位置"],
         [["置信度 softmax(2z) 未校准，不能当命中率", "明确列为未完成项，不把置信度解释为概率；给出温度缩放/等渗校准计划与 ECE 监控", "§7、表 8；§8 表 7"],
          ["缺少“相似案例检索面板”这一创新点候选", "实现 train 近邻索引与证据层，在 dev 选参、test 一次性评估；保留模块并默认关闭", "§5、§6；src/cfpb_triage/retrieval.py"],
@@ -543,14 +613,14 @@ def main() -> int:
         "python -m unittest discover -s tests -t tests   # 109 项测试",
         "python -m cfpb_triage.api               # 启动阶段四默认服务（不启用检索扩展）",
         "python report/build_report5.py          # 生成本报告",
-    ]))
+    ], pad_v=4))
     A(P(
         "环境：Python 3.13，依赖见 requirements.txt。阶段五报告的全部数字读取自 results/stage5_eval.json"
         "（配对自助法、子组、鲁棒性与案例）与 results/system_eval.json（阶段四基线）等文件；"
         "检索索引在评估脚本内由 train 现建（约 0.3 秒），不依赖额外训练；扩展要通过 TriageService(...)"
         "显式传入 RetrievalIndex 才启用，默认 API 行为与阶段四一致。日志写入 logs/service.jsonl，"
         "不落投诉原文。", "small"))
-    A(table(
+    A(ctable(
         ["路径", "内容", "规模"],
         [["src/cfpb_triage/retrieval.py", "余弦近邻索引、加权投票、门控/回升策略与持久化", nlines("src/cfpb_triage/retrieval.py")],
          ["scripts/run_stage5_eval.py", "dev 网格选参、test 受控评估、子组/鲁棒性/案例/自助法", nlines("scripts/run_stage5_eval.py")],
@@ -561,7 +631,7 @@ def main() -> int:
     A(caption("附录 B　阶段五新增交付物。仓库中同时保留阶段一至四的脚本、结果、工件与报告，可逐阶段复算。"))
 
     A(P("附录 C　关键指标与口径", "h1"))
-    A(table(
+    A(ctable(
         ["指标", "定义", "读法"],
         [["误派率", "自动派单且标签错误的条数 / 全部工单数", "最危险的错误；扩展后以全部 test（含被拒绝单）为分母"],
          ["自动精确率", "自动派单中标签正确的条数 / 自动派单条数", "自动队列里可信任的比例"],
@@ -577,7 +647,7 @@ def main() -> int:
     while i < n:
         el = story[i]
         if _is_h1(el):
-            group = [el, HR()]
+            group = [el, HR(pad_before=1.0, pad_after=4.0)]
             j = i + 1
             if j < n and _is_plate(story[j]):
                 group.append(story[j])
@@ -596,9 +666,22 @@ def main() -> int:
         i += 1
 
     doc = ReportDoc(str(OUT), title="褚庭乐 阶段五报告",
-                    footer="ComplaintTriage · 阶段五报告（Phase 5 / 5）")
+                    footer="ComplaintTriage · 阶段五报告（Phase 5 / 5）",
+                    footer_size=6.5)
     doc.build(merged)
-    print(f"已生成 {OUT}")
+
+    # 回填真实页数（第二遍重建，至多 3 遍）
+    n, ap = _measure_pdf(OUT)
+    if n:
+        note = _pages_note(n, ap)
+        if note != PAGES_NOTE and _pass < 2:
+            PAGES_NOTE = note
+            return main(_pass + 1)
+        if n > MAX_PAGES:
+            print(f"警告：共 {n} 页，超过 {MAX_PAGES} 页上限")
+        print(f"已生成 {OUT}（共 {n} 页，附录起于第 {ap} 页）")
+    else:
+        print(f"已生成 {OUT}（未安装 pypdf，未核对页数）")
     return 0
 
 
