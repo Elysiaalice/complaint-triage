@@ -127,7 +127,8 @@ def decide(proba: np.ndarray, chars: int, labels: Sequence[str],
 class TriageService:
     """加载冻结工件并提供 triage / batch 接口。无状态，可多进程部署。"""
 
-    def __init__(self, artifact: Path | str | None = None) -> None:
+    def __init__(self, artifact: Path | str | None = None,
+                 retrieval_index=None, retrieval_gate: Dict | None = None) -> None:
         p = Path(artifact or config.ARTIFACT)
         if not p.exists():
             raise FileNotFoundError(
@@ -141,6 +142,15 @@ class TriageService:
         self.tau_auto = float(self.manifest["taus"]["auto"])
         self.tau_review = float(self.manifest["taus"]["review"])
         self.labels: List[str] = list(self.manifest["labels"])
+        # 阶段五扩展（可选）：检索证据门控/回升；默认关闭，行为与阶段四完全一致
+        self.retrieval_index = None
+        if retrieval_index is not None:
+            from .retrieval import RetrievalIndex
+            self.retrieval_index = (RetrievalIndex.load(retrieval_index)
+                                    if isinstance(retrieval_index, (str, Path))
+                                    else retrieval_index)
+        self.retrieval_gate = dict(retrieval_gate or
+                                   {"k": 20, "gamma": 0.70, "rho": 0.85})
         # 反查词表：解释层需要把特征下标翻回 token
         self.terms: List[str] = [""] * self.feature_bank.dim
         for w, i in self.feature_bank.vec.vocab.items():
@@ -250,6 +260,32 @@ class TriageService:
             if hits:
                 terms = "、".join(f"{h['term']}({h['weight']:.2f})" for h in hits[:3])
                 reasons.append(f"主要依据：{terms}")
+        # 阶段五扩展：检索近邻证据门控 / 回升（仅在显式注入索引时启用）
+        if self.retrieval_index is not None and dec.label is not None \
+                and dec.status in ("auto", "review"):
+            from .retrieval import apply_policy, neighbor_evidence
+            gate = self.retrieval_gate
+            k = int(gate.get("k", 20))
+            nbr_idx, nbr_sims = self.retrieval_index.neighbor_of_row(row, k=k)
+            pred_i = self.labels.index(dec.label)
+            ev = neighbor_evidence(nbr_idx[None, :], nbr_sims[None, :],
+                                   self.retrieval_index.y_train, len(self.labels),
+                                   np.asarray([pred_i]), k=k)
+            new_status, actions = apply_policy(
+                [dec.status], np.asarray([pred_i]), np.asarray([len(text)]), ev,
+                self.labels, gamma=float(gate.get("gamma", 0.70)),
+                rho=float(gate.get("rho", 0.85)))
+            if actions[0] == "demote":
+                reasons.append(f"近邻证据：top-{k} 中与建议一致 "
+                               f"{ev.agree[0] * 100:.0f}% 低于 {float(gate['gamma']):.0%}，"
+                               f"由自动派单降为复核")
+                dec = Decision("review", DESK["review"], dec.label,
+                               dec.confidence, dec.margin, reasons)
+            elif actions[0] == "promote":
+                reasons.append(f"近邻证据：top-{k} 中 {ev.nb_share[0] * 100:.0f}% "
+                               f"支持该标签（≥ {float(gate['rho']):.0%}），由复核升为自动派单")
+                dec = Decision("auto", DESK["auto"], dec.label,
+                               dec.confidence, dec.margin, reasons)
         payload = {
             "request_id": rid,
             "status": dec.status,

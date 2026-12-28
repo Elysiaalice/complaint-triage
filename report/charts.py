@@ -15,6 +15,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 
 CN = "STSong-Light"
+BOX_TITLE_FONT = CN
 try:
     pdfmetrics.registerFont(UnicodeCIDFont(CN))
 except Exception:
@@ -288,12 +289,13 @@ def _box(d: Drawing, x: float, y: float, w: float, h: float, title: str,
          dashed: bool = False) -> None:
     d.add(Rect(x, y, w, h, fillColor=fill, strokeColor=stroke, strokeWidth=0.8,
                strokeDashArray=[2, 2] if dashed else None))
-    d.add(String(x + w / 2, y + h - 10.0, title, fontName=CN, fontSize=fs,
-                 fillColor=INK, textAnchor="middle"))
+    d.add(String(x + w / 2, y + h - 10.2, title, fontName=BOX_TITLE_FONT, fontSize=fs,
+                 fillColor=colors.HexColor("#0f1820"), textAnchor="middle"))
     if sub:
         for i, line in enumerate(sub.split("\n")):
-            d.add(String(x + w / 2, y + h - 21.3 - i * 8.6, line, fontName=CN,
-                         fontSize=fs - 1.1, fillColor=GREY, textAnchor="middle"))
+            d.add(String(x + w / 2, y + h - 21.6 - i * 8.8, line, fontName=CN,
+                         fontSize=fs - 1.0, fillColor=colors.HexColor("#383843"),
+                         textAnchor="middle"))
 
 
 def _arrow(d: Drawing, x0: float, y0: float, x1: float, y1: float,
@@ -305,6 +307,10 @@ def _arrow(d: Drawing, x0: float, y0: float, x1: float, y1: float,
         s = 1 if y1 > y0 else -1
         d.add(Line(x1 - 2.4, y1 - 3.2 * s, x1, y1, strokeColor=color, strokeWidth=0.7))
         d.add(Line(x1 + 2.4, y1 - 3.2 * s, x1, y1, strokeColor=color, strokeWidth=0.7))
+    else:
+        s = 1 if x1 > x0 else -1
+        d.add(Line(x1 - 3.2 * s, y1 - 2.4, x1, y1, strokeColor=color, strokeWidth=0.7))
+        d.add(Line(x1 - 3.2 * s, y1 + 2.4, x1, y1, strokeColor=color, strokeWidth=0.7))
 
 
 def arch_diagram(width: float = 468, height: float = 272) -> Drawing:
@@ -363,4 +369,85 @@ def arch_diagram(width: float = 468, height: float = 272) -> Drawing:
         d.add(Line(x, 50, x, 46, strokeColor=GREY, strokeWidth=0.7))
     for x in ecx:
         _arrow(d, x, 46, x, 38)
+    return d
+
+
+
+def hbar_abs(labels: Sequence[str], series: Sequence[Tuple[str, Sequence[float], colors.Color]],
+             width: float = 468, row_h: float = 16, left: float = 80,
+             xmax: float = 3500.0, value_fmt: str = "{:.0f}") -> Drawing:
+    """水平分组条形图（绝对数值版，用于分产品代价对比）。"""
+    n = len(labels)
+    height = row_h * n + 28
+    d = Drawing(width, height)
+    plot_w = width - left - 34
+    top = height - 14
+    for i, lb in enumerate(labels):
+        y = top - row_h * (i + 1) + 3
+        d.add(String(left - 6, y + 3.5, lb, fontName=CN, fontSize=6.8, fillColor=INK,
+                     textAnchor="end"))
+        bars = len(series)
+        bh = (row_h - 5) / bars
+        for k, (_, vals, col) in enumerate(series):
+            v = vals[i]
+            bw = plot_w * min(v, xmax) / xmax
+            d.add(Rect(left, y + k * bh, bw, bh - 0.6, fillColor=col, strokeColor=None))
+            d.add(String(left + bw + 3, y + k * bh + 0.3, value_fmt.format(v),
+                         fontName=CN, fontSize=5.8, fillColor=INK))
+    d.add(Line(left, top - row_h * n, left + plot_w, top - row_h * n,
+               strokeColor=GREY, strokeWidth=0.6))
+    for i in range(5):
+        t = xmax * i / 4
+        x = left + plot_w * i / 4
+        d.add(Line(x, top - row_h * n, x, top - row_h * n + 2, strokeColor=GREY, strokeWidth=0.6))
+        d.add(String(x, top - row_h * n - 8, f"{t:.0f}", fontName=CN, fontSize=5.8,
+                     fillColor=GREY, textAnchor="middle"))
+    lx = left
+    for name, _, col in series:
+        d.add(Rect(lx, height - 7, 7, 4, fillColor=col, strokeColor=None))
+        d.add(String(lx + 10, height - 8, name, fontName=CN, fontSize=6.5, fillColor=INK))
+        lx += 14 + len(name) * 6.2
+    return d
+
+
+def stage5_arch_diagram(width: float = 468, height: float = 262) -> Drawing:
+    """阶段五系统图：阶段四链路 + 可选检索证据层（离线索引与在线门控）。"""
+    d = Drawing(width, height)
+    W = width
+    # 第一层：调用方 → HTTP/校验 → 清洗/TF-IDF
+    _box(d, 8, 216, 128, 38, "调用方", "Web 表单 / 工单 / CLI", fill=colors.HexColor("#f2f4f7"), fs=7.2)
+    _box(d, 144, 216, 150, 38, "HTTP 入口 + 6 条校验", "不合格 → 422（不进模型）", fs=7.2)
+    _box(d, 302, 216, 158, 38, "清洗 + 冻结 TF-IDF", "20,000 维 · 只在 train 拟合", fs=7.2)
+    _arrow(d, 136, 235, 144, 235)
+    _arrow(d, 294, 235, 302, 235)
+
+    # 第二层：SVM → 基线路由；左侧为离线检索索引
+    _box(d, 302, 158, 158, 38, "线性 SVM（10 类）", "balanced · softmax(2z) 伪概率", fs=7.2)
+    _arrow(d, 381, 216, 381, 196)
+    _box(d, 162, 158, 128, 38, "基线路由", "τ_auto=.50 · τ_review=.20", fs=7.2)
+    _arrow(d, 302, 177, 290, 177)
+    _box(d, 8, 158, 142, 38, "训练集近邻索引（离线）", "9,048 条 · 余弦 top-20", fs=7.2,
+         fill=colors.HexColor("#eef2f6"), dashed=True)
+
+    # 第三层：阶段五检索证据层
+    _box(d, 46, 92, 374, 42,
+         "阶段五：检索证据层（可选开关，默认关闭）",
+         "一致率 < 0.70 → 自动降为复核　｜　相似且一致占比 ≥ 0.85 → 复核升为自动",
+         fs=7.2, fill=colors.HexColor("#f6f1e8"))
+    _arrow(d, 79, 158, 79, 134)
+    _arrow(d, 226, 158, 226, 134)
+
+    # 第四层：三个出口
+    outs = [("自动派单", "对应产品队列", colors.HexColor("#e7efe7")),
+            ("人工复核", "带建议标签", colors.HexColor("#f6efe2")),
+            ("专家分诊", "不给建议", colors.HexColor("#f2eeee"))]
+    ew = (W - 16 - 2 * 8) / 3
+    ecx = [8 + i * (ew + 8) + ew / 2 for i in range(3)]
+    for i, (t, s_, fc) in enumerate(outs):
+        _box(d, 8 + i * (ew + 8), 26, ew, 36, t, s_, fill=fc, fs=7.2)
+    # 证据层到出口的汇流
+    d.add(Line(233, 92, 233, 74, strokeColor=GREY, strokeWidth=0.7))
+    d.add(Line(ecx[0], 74, ecx[2], 74, strokeColor=GREY, strokeWidth=0.7))
+    for x in ecx:
+        _arrow(d, x, 74, x, 62)
     return d

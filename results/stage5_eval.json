@@ -1,0 +1,773 @@
+{
+  "meta": {
+    "version": "stage5-retrieval-gate-v1",
+    "generated_at": "2026-12-28T13:20:39",
+    "n_train": 9048,
+    "n_dev": 3546,
+    "n_test": 24013,
+    "tau_auto": 0.5,
+    "tau_review": 0.2,
+    "cost_model": {
+      "miss": 10.0,
+      "review": 1.0,
+      "review_anchor_penalty": 0.8,
+      "escalate": 1.3,
+      "note": "与阶段四 freeze_model.py 相同的显式代价模型"
+    },
+    "policy": "dev grid: minimize dev cost s.t. dev misroute<=baseline and dev auto_precision>=baseline",
+    "grid": {
+      "k": [
+        5,
+        10,
+        15,
+        20
+      ],
+      "gamma": [
+        0.0,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7
+      ],
+      "rho": [
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95,
+        1.0
+      ],
+      "n_trials": 168
+    }
+  },
+  "selected": {
+    "k": 20,
+    "gamma": 0.7,
+    "rho": 0.85
+  },
+  "dev": {
+    "baseline": {
+      "n": 3546,
+      "n_valid": 3546,
+      "cost_per_1000": 898.3,
+      "auto_share": 40.02,
+      "review_share": 55.25,
+      "escalate_share": 4.62,
+      "rejected_share": 0.11,
+      "auto_precision": 94.71,
+      "misroute_rate": 2.12,
+      "misroute_rate_valid": 2.12,
+      "e2e_success_rate": 97.88,
+      "first_pass_rate": 97.77,
+      "review_suggestion_hit": 83.46,
+      "auto_subset_macro_f1": 0.6818,
+      "counts": {
+        "auto": 1419,
+        "review": 1959,
+        "escalate": 164,
+        "rejected": 4,
+        "auto_correct": 1344,
+        "misroute": 75
+      }
+    },
+    "n_feasible": 29,
+    "top": [
+      {
+        "k": 20,
+        "gamma": 0.7,
+        "rho": 0.85,
+        "cost_per_1000": 754.4,
+        "auto_share": 53.89,
+        "misroute_rate": 2.06,
+        "auto_precision": 96.18,
+        "review_suggestion_hit": 77.78,
+        "demote": 182,
+        "promote": 674
+      },
+      {
+        "k": 15,
+        "gamma": 0.6,
+        "rho": 0.9,
+        "cost_per_1000": 759.7,
+        "auto_share": 52.06,
+        "misroute_rate": 1.92,
+        "auto_precision": 96.32,
+        "review_suggestion_hit": 78.39,
+        "demote": 98,
+        "promote": 525
+      },
+      {
+        "k": 15,
+        "gamma": 0.5,
+        "rho": 0.9,
+        "cost_per_1000": 760.1,
+        "auto_share": 53.58,
+        "misroute_rate": 2.09,
+        "auto_precision": 96.11,
+        "review_suggestion_hit": 78.01,
+        "demote": 44,
+        "promote": 525
+      },
+      {
+        "k": 15,
+        "gamma": 0.7,
+        "rho": 0.9,
+        "cost_per_1000": 767.5,
+        "auto_share": 49.21,
+        "misroute_rate": 1.69,
+        "auto_precision": 96.56,
+        "review_suggestion_hit": 79.24,
+        "demote": 199,
+        "promote": 525
+      },
+      {
+        "k": 20,
+        "gamma": 0.6,
+        "rho": 0.9,
+        "cost_per_1000": 769.9,
+        "auto_share": 51.3,
+        "misroute_rate": 1.95,
+        "auto_precision": 96.21,
+        "review_suggestion_hit": 78.83,
+        "demote": 92,
+        "promote": 492
+      },
+      {
+        "k": 20,
+        "gamma": 0.5,
+        "rho": 0.9,
+        "cost_per_1000": 770.8,
+        "auto_share": 52.76,
+        "misroute_rate": 2.12,
+        "auto_precision": 95.99,
+        "review_suggestion_hit": 78.5,
+        "demote": 40,
+        "promote": 492
+      },
+      {
+        "k": 20,
+        "gamma": 0.7,
+        "rho": 0.9,
+        "cost_per_1000": 772.0,
+        "auto_share": 48.76,
+        "misroute_rate": 1.69,
+        "auto_precision": 96.53,
+        "review_suggestion_hit": 79.44,
+        "demote": 182,
+        "promote": 492
+      },
+      {
+        "k": 20,
+        "gamma": 0.6,
+        "rho": 0.95,
+        "cost_per_1000": 804.1,
+        "auto_share": 45.29,
+        "misroute_rate": 1.66,
+        "auto_precision": 96.33,
+        "review_suggestion_hit": 80.81,
+        "demote": 92,
+        "promote": 279
+      }
+    ],
+    "selected": {
+      "k": 20,
+      "gamma": 0.7,
+      "rho": 0.85,
+      "cost_per_1000": 754.4,
+      "auto_share": 53.89,
+      "misroute_rate": 2.06,
+      "auto_precision": 96.18,
+      "review_suggestion_hit": 77.78,
+      "demote": 182,
+      "promote": 674
+    },
+    "knn_only": {
+      "accuracy": 0.8384,
+      "macro_f1": 0.5288
+    }
+  },
+  "test": {
+    "baseline": {
+      "n": 24013,
+      "n_valid": 24013,
+      "cost_per_1000": 852.8,
+      "auto_share": 49.82,
+      "review_share": 46.45,
+      "escalate_share": 3.57,
+      "rejected_share": 0.16,
+      "auto_precision": 94.52,
+      "misroute_rate": 2.73,
+      "misroute_rate_valid": 2.73,
+      "e2e_success_rate": 97.27,
+      "first_pass_rate": 97.11,
+      "review_suggestion_hit": 81.95,
+      "auto_subset_macro_f1": 0.6924,
+      "counts": {
+        "auto": 11963,
+        "review": 11155,
+        "escalate": 857,
+        "rejected": 38,
+        "auto_correct": 11307,
+        "misroute": 656
+      }
+    },
+    "gate_only": {
+      "n": 24013,
+      "n_valid": 24013,
+      "cost_per_1000": 846.5,
+      "auto_share": 44.59,
+      "review_share": 51.68,
+      "escalate_share": 3.57,
+      "rejected_share": 0.16,
+      "auto_precision": 95.3,
+      "misroute_rate": 2.09,
+      "misroute_rate_valid": 2.09,
+      "e2e_success_rate": 97.91,
+      "first_pass_rate": 97.75,
+      "review_suggestion_hit": 82.55,
+      "auto_subset_macro_f1": 0.625,
+      "counts": {
+        "auto": 10707,
+        "review": 12411,
+        "escalate": 857,
+        "rejected": 38,
+        "auto_correct": 10204,
+        "misroute": 503
+      }
+    },
+    "rescue_only": {
+      "n": 24013,
+      "n_valid": 24013,
+      "cost_per_1000": 835.7,
+      "auto_share": 60.53,
+      "review_share": 35.75,
+      "escalate_share": 3.57,
+      "rejected_share": 0.16,
+      "auto_precision": 93.87,
+      "misroute_rate": 3.71,
+      "misroute_rate_valid": 3.71,
+      "e2e_success_rate": 96.29,
+      "first_pass_rate": 96.13,
+      "review_suggestion_hit": 79.29,
+      "auto_subset_macro_f1": 0.6749,
+      "counts": {
+        "auto": 14534,
+        "review": 8584,
+        "escalate": 857,
+        "rejected": 38,
+        "auto_correct": 13643,
+        "misroute": 891
+      }
+    },
+    "both": {
+      "n": 24013,
+      "n_valid": 24013,
+      "cost_per_1000": 829.4,
+      "auto_share": 55.3,
+      "review_share": 40.98,
+      "escalate_share": 3.57,
+      "rejected_share": 0.16,
+      "auto_precision": 94.44,
+      "misroute_rate": 3.07,
+      "misroute_rate_valid": 3.07,
+      "e2e_success_rate": 96.93,
+      "first_pass_rate": 96.77,
+      "review_suggestion_hit": 80.38,
+      "auto_subset_macro_f1": 0.6076,
+      "counts": {
+        "auto": 13278,
+        "review": 9840,
+        "escalate": 857,
+        "rejected": 38,
+        "auto_correct": 12540,
+        "misroute": 738
+      }
+    },
+    "actions": {
+      "demote": 1256,
+      "promote": 2571,
+      "keep": 20186
+    },
+    "action_quality": {
+      "demote_would_be_misroute": 153,
+      "demote_would_be_correct": 1103,
+      "promote_correct": 2336,
+      "promote_wrong": 235
+    },
+    "bootstrap": {
+      "cost_delta_per_1000_ext_minus_base": {
+        "point": -23.35,
+        "ci95": [
+          -37.44,
+          -9.33
+        ],
+        "bootstrap_mean": -23.79
+      },
+      "auto_share_delta_pp": {
+        "point": 5.48,
+        "ci95": [
+          4.98,
+          5.94
+        ],
+        "bootstrap_mean": 5.48
+      },
+      "misroute_rate_delta_pp": {
+        "point": 0.34,
+        "ci95": [
+          0.18,
+          0.5
+        ],
+        "bootstrap_mean": 0.34
+      }
+    },
+    "delta_vs_baseline": {
+      "cost_per_1000": -23.4,
+      "cost_pct": -2.7,
+      "auto_share_pp": 5.48,
+      "misroute_rate_pp": 0.34,
+      "auto_precision_pp": -0.08,
+      "review_suggestion_hit_pp": -1.57
+    },
+    "knn_only": {
+      "accuracy": 0.8593,
+      "macro_f1": 0.5406
+    },
+    "retrieval": {
+      "neighbor_seconds_all": 5.29,
+      "neighbor_ms_per_query": 0.221,
+      "mean_top1_sim": 0.289,
+      "median_top1_sim": 0.243,
+      "top1_nn_accuracy": 0.7583,
+      "single_query_ms_p50": 2.94,
+      "single_query_ms_p95": 3.63
+    },
+    "subgroups": {
+      "year": {
+        "2023": {
+          "n": 4891,
+          "base_cost": 822.8,
+          "ext_cost": 769.4,
+          "base_auto": 42.0,
+          "ext_auto": 49.2,
+          "base_mis": 1.66,
+          "ext_mis": 1.86
+        },
+        "2024": {
+          "n": 8430,
+          "base_cost": 876.8,
+          "ext_cost": 871.7,
+          "base_auto": 49.4,
+          "ext_auto": 56.5,
+          "base_mis": 3.0,
+          "ext_mis": 3.71
+        },
+        "2025": {
+          "n": 10692,
+          "base_cost": 847.5,
+          "ext_cost": 823.6,
+          "base_auto": 53.7,
+          "ext_auto": 57.2,
+          "base_mis": 3.01,
+          "ext_mis": 3.12
+        }
+      },
+      "length": {
+        "<200": {
+          "n": 2498,
+          "base_cost": 1034.6,
+          "ext_cost": 975.1,
+          "base_auto": 41.6,
+          "ext_auto": 50.1,
+          "base_mis": 3.52,
+          "ext_mis": 3.8
+        },
+        "200-599": {
+          "n": 8419,
+          "base_cost": 1019.2,
+          "ext_cost": 968.9,
+          "base_auto": 45.5,
+          "ext_auto": 57.8,
+          "base_mis": 3.79,
+          "ext_mis": 4.57
+        },
+        "600-1499": {
+          "n": 8774,
+          "base_cost": 714.7,
+          "ext_cost": 725.1,
+          "base_auto": 51.0,
+          "ext_auto": 54.3,
+          "base_mis": 1.63,
+          "ext_mis": 2.11
+        },
+        ">=1500": {
+          "n": 4322,
+          "base_cost": 703.9,
+          "ext_cost": 685.3,
+          "base_auto": 60.6,
+          "ext_auto": 55.5,
+          "base_mis": 2.45,
+          "ext_mis": 1.69
+        }
+      },
+      "product": {
+        "auto_loan": {
+          "n": 236,
+          "base_cost": 1460.2,
+          "ext_cost": 1705.1,
+          "base_auto": 14.0,
+          "ext_auto": 5.1,
+          "base_mis": 3.39,
+          "ext_mis": 5.08
+        },
+        "credit_card": {
+          "n": 1122,
+          "base_cost": 1509.4,
+          "ext_cost": 1760.2,
+          "base_auto": 24.3,
+          "ext_auto": 21.4,
+          "base_mis": 5.35,
+          "ext_mis": 7.75
+        },
+        "credit_reporting": {
+          "n": 18063,
+          "base_cost": 565.6,
+          "ext_cost": 436.2,
+          "base_auto": 56.2,
+          "ext_auto": 65.2,
+          "base_mis": 0.82,
+          "ext_mis": 0.4
+        },
+        "debt_collection": {
+          "n": 1937,
+          "base_cost": 2813.5,
+          "ext_cost": 3451.2,
+          "base_auto": 44.1,
+          "ext_auto": 44.9,
+          "base_mis": 20.55,
+          "ext_mis": 27.57
+        },
+        "deposit_account": {
+          "n": 1020,
+          "base_cost": 974.9,
+          "ext_cost": 1095.3,
+          "base_auto": 28.1,
+          "ext_auto": 10.7,
+          "base_mis": 1.18,
+          "ext_mis": 0.59
+        },
+        "money_transfer": {
+          "n": 811,
+          "base_cost": 1144.4,
+          "ext_cost": 1105.4,
+          "base_auto": 9.4,
+          "ext_auto": 4.2,
+          "base_mis": 1.36,
+          "ext_mis": 0.37
+        },
+        "mortgage": {
+          "n": 381,
+          "base_cost": 547.2,
+          "ext_cost": 702.6,
+          "base_auto": 51.4,
+          "ext_auto": 38.3,
+          "base_mis": 0.0,
+          "ext_mis": 0.26
+        },
+        "other": {
+          "n": 46,
+          "base_cost": 3473.9,
+          "ext_cost": 3652.2,
+          "base_auto": 21.7,
+          "ext_auto": 23.9,
+          "base_mis": 21.74,
+          "ext_mis": 23.91
+        },
+        "small_loan": {
+          "n": 156,
+          "base_cost": 1626.9,
+          "ext_cost": 1732.1,
+          "base_auto": 2.6,
+          "ext_auto": 3.8,
+          "base_mis": 2.56,
+          "ext_mis": 3.85
+        },
+        "student_loan": {
+          "n": 241,
+          "base_cost": 950.6,
+          "ext_cost": 1063.5,
+          "base_auto": 34.9,
+          "ext_auto": 27.4,
+          "base_mis": 1.66,
+          "ext_mis": 2.07
+        }
+      }
+    },
+    "cases": {
+      "helpful_promote": [
+        {
+          "complaint_id": "8372994",
+          "date": "2024-02-19",
+          "true_label": "credit_reporting",
+          "pred_label": "credit_reporting",
+          "conf": 0.441,
+          "nb_pred": "credit_reporting",
+          "nb_share": 1.0,
+          "agree": 1.0,
+          "top1_sim": 0.892,
+          "chars": 605,
+          "text": "XX/XX/XXXX XXXX : unauthorized inquiry XX/XX/XXXX XXXX XXXX  : unauthorized inquiry XX/XX/XXXX XXXX : unauthorized inquiry XX/XX/XXXX XXXX XXXX XXXX : unauthorized inquiry XX/XX/XXXX XXXX XXXX : authorize inquiry XX/XX/XXXX, XX/XX/XXXX XXXX XXXX : unauthorized"
+        },
+        {
+          "complaint_id": "7940650",
+          "date": "2023-12-04",
+          "true_label": "credit_reporting",
+          "pred_label": "credit_reporting",
+          "conf": 0.4541,
+          "nb_pred": "credit_reporting",
+          "nb_share": 1.0,
+          "agree": 1.0,
+          "top1_sim": 0.789,
+          "chars": 209,
+          "text": "i am a victim of identity theft. The information attached, which appears on my credit report, does not relate to any transactions, medical care or phone service I have made. It is the result of identity theft."
+        }
+      ],
+      "unhelpful_promote": [
+        {
+          "complaint_id": "11128516",
+          "date": "2024-12-12",
+          "true_label": "debt_collection",
+          "pred_label": "credit_reporting",
+          "conf": 0.3808,
+          "nb_pred": "credit_reporting",
+          "nb_share": 1.0,
+          "agree": 1.0,
+          "top1_sim": 0.539,
+          "chars": 692,
+          "text": "Dear Sir or Madam : As I already reported via XXXX, I am the victim of identity theft. I am writing to dispute a fraudulent charge on my account in the amount of {$430.00}, I am a victim of identity theft, and I did not make this charge. I am requesting that t"
+        },
+        {
+          "complaint_id": "10244620",
+          "date": "2024-09-25",
+          "true_label": "debt_collection",
+          "pred_label": "credit_reporting",
+          "conf": 0.4243,
+          "nb_pred": "credit_reporting",
+          "nb_share": 1.0,
+          "agree": 1.0,
+          "top1_sim": 0.36,
+          "chars": 176,
+          "text": "As a result of Data Breech by Consumer Reporting agency I was a victim of Identity Theft and this company also violates FCRA 15 USC Code 1601 and 15 USC 1681c and 15 USC 1692c."
+        }
+      ],
+      "helpful_demote": [
+        {
+          "complaint_id": "7874127",
+          "date": "2023-11-20",
+          "true_label": "debt_collection",
+          "pred_label": "credit_reporting",
+          "conf": 0.8277,
+          "nb_pred": "credit_reporting",
+          "nb_share": 0.647,
+          "agree": 0.647,
+          "top1_sim": 0.33,
+          "chars": 131,
+          "text": "XXXX XXXX IS CURRENTLY SHOWING ON MY EQUIFAX CREDIT REPORT THE ACCOUNT WAS OPENED FRAUDULENTLY PLEASE REMOVE FROM MY CREDIT REPORT."
+        },
+        {
+          "complaint_id": "11722146",
+          "date": "2025-01-21",
+          "true_label": "debt_collection",
+          "pred_label": "credit_reporting",
+          "conf": 0.8127,
+          "nb_pred": "credit_reporting",
+          "nb_share": 0.621,
+          "agree": 0.621,
+          "top1_sim": 0.195,
+          "chars": 1501,
+          "text": "I am writing to formally dispute inaccurate information appearing on my credit report in light of my rights under Section 605 ( b ) of the Fair Credit Reporting Act ( FCRA ). Furthermore, due to the recent data breach involving XXXX, I am deeply concerned that"
+        }
+      ],
+      "unhelpful_demote": [
+        {
+          "complaint_id": "15992839",
+          "date": "2025-09-17",
+          "true_label": "credit_reporting",
+          "pred_label": "credit_reporting",
+          "conf": 0.9455,
+          "nb_pred": "credit_reporting",
+          "nb_share": 0.64,
+          "agree": 0.64,
+          "top1_sim": 0.286,
+          "chars": 659,
+          "text": "Please review identity theft report attached, along with proof of XXXX  EQUIFAX BREACH XXXX XXXX Experian/Transunion Dispute Resolution Credit Inquiry Removal Letter : I am writing to dispute unauthorized inquiries and unknown accounts on my credit report. Ple"
+        },
+        {
+          "complaint_id": "12898169",
+          "date": "2025-04-10",
+          "true_label": "credit_reporting",
+          "pred_label": "credit_reporting",
+          "conf": 0.9215,
+          "nb_pred": "credit_reporting",
+          "nb_share": 0.574,
+          "agree": 0.574,
+          "top1_sim": 0.205,
+          "chars": 3156,
+          "text": "Consumer Financial Protection Bureau XXXX XXXXXXXX XXXX XXXX XXXX XXXX Subject : Formal Complaint Regarding Inaccurate Credit Reporting and FCRA Violations by Experian, TransUnion, and Equifax To Whom It May Concern, I am writing to file a formal complaint aga"
+        }
+      ]
+    },
+    "baseline_parity": {
+      "phase4_auto_share": 49.82,
+      "recomputed_auto_share": 49.82,
+      "phase4_misroute_rate": 2.73,
+      "recomputed_misroute_rate": 2.73,
+      "phase4_cost_per_1000": 852.8,
+      "recomputed_cost_per_1000": 852.8
+    },
+    "robustness_subset": 946,
+    "robustness": {
+      "as_is": {
+        "baseline": {
+          "cost_per_1000": 1202.6,
+          "auto_share": 26.22,
+          "misroute_rate": 2.75,
+          "auto_precision": 89.52,
+          "review_share": 61.42,
+          "escalate_share": 11.73
+        },
+        "extension": {
+          "cost_per_1000": 1366.1,
+          "auto_share": 22.52,
+          "misroute_rate": 4.12,
+          "auto_precision": 81.69,
+          "review_share": 65.12,
+          "escalate_share": 11.73
+        },
+        "demote": 90,
+        "promote": 55
+      },
+      "uppercase": {
+        "baseline": {
+          "cost_per_1000": 1202.6,
+          "auto_share": 26.22,
+          "misroute_rate": 2.75,
+          "auto_precision": 89.52,
+          "review_share": 61.42,
+          "escalate_share": 11.73
+        },
+        "extension": {
+          "cost_per_1000": 1366.1,
+          "auto_share": 22.52,
+          "misroute_rate": 4.12,
+          "auto_precision": 81.69,
+          "review_share": 65.12,
+          "escalate_share": 11.73
+        },
+        "demote": 90,
+        "promote": 55
+      },
+      "html_entity": {
+        "baseline": {
+          "cost_per_1000": 1203.7,
+          "auto_share": 26.11,
+          "misroute_rate": 2.75,
+          "auto_precision": 89.47,
+          "review_share": 61.31,
+          "escalate_share": 11.73
+        },
+        "extension": {
+          "cost_per_1000": 1367.1,
+          "auto_share": 22.41,
+          "misroute_rate": 4.12,
+          "auto_precision": 81.6,
+          "review_share": 65.01,
+          "escalate_share": 11.73
+        },
+        "demote": 90,
+        "promote": 55
+      },
+      "truncate_200": {
+        "baseline": {
+          "cost_per_1000": 1278.8,
+          "auto_share": 24.42,
+          "misroute_rate": 3.07,
+          "auto_precision": 87.45,
+          "review_share": 57.4,
+          "escalate_share": 17.44
+        },
+        "extension": {
+          "cost_per_1000": 1385.5,
+          "auto_share": 18.6,
+          "misroute_rate": 3.59,
+          "auto_precision": 80.68,
+          "review_share": 63.21,
+          "escalate_share": 17.44
+        },
+        "demote": 97,
+        "promote": 42
+      },
+      "dropout_30": {
+        "baseline": {
+          "cost_per_1000": 1199.7,
+          "auto_share": 23.04,
+          "misroute_rate": 2.22,
+          "auto_precision": 90.37,
+          "review_share": 60.57,
+          "escalate_share": 15.54
+        },
+        "extension": {
+          "cost_per_1000": 1351.1,
+          "auto_share": 18.6,
+          "misroute_rate": 3.38,
+          "auto_precision": 81.82,
+          "review_share": 65.01,
+          "escalate_share": 15.54
+        },
+        "demote": 87,
+        "promote": 45
+      },
+      "duplicate_x3": {
+        "baseline": {
+          "cost_per_1000": 1187.8,
+          "auto_share": 19.77,
+          "misroute_rate": 2.01,
+          "auto_precision": 89.84,
+          "review_share": 65.75,
+          "escalate_share": 13.64
+        },
+        "extension": {
+          "cost_per_1000": 1349.8,
+          "auto_share": 19.13,
+          "misroute_rate": 3.7,
+          "auto_precision": 80.66,
+          "review_share": 66.38,
+          "escalate_share": 13.64
+        },
+        "demote": 64,
+        "promote": 58
+      },
+      "placeholder_only": {
+        "baseline": {
+          "cost_per_1000": 1323.3,
+          "auto_share": 0.0,
+          "misroute_rate": 0.0,
+          "auto_precision": 0.0,
+          "review_share": 7.4,
+          "escalate_share": 91.97
+        },
+        "extension": {
+          "cost_per_1000": 1323.3,
+          "auto_share": 0.0,
+          "misroute_rate": 0.0,
+          "auto_precision": 0.0,
+          "review_share": 7.4,
+          "escalate_share": 91.97
+        },
+        "demote": 0,
+        "promote": 0
+      }
+    }
+  }
+}
